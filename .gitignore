@@ -1,0 +1,43 @@
+# ===== Secrets and environment files (NEVER commit these) =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===== Python / Backend =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Node / Frontend =====
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+
+# ===== Database backups and local data =====
+*.sql
+*.dump
+*.backup
+backups/
+
+# ===== Logs =====
+*.log
+logs/
+
+# ===== Editor and operating system =====
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
