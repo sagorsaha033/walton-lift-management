@@ -1,8 +1,22 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.session import get_db
 
 app = FastAPI(
     title="Walton Lift - Project and Tender Management API",
     version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -10,3 +24,10 @@ app = FastAPI(
 def health_check():
     """Simple check that the API server is running."""
     return {"status": "ok", "service": "walton-lift-api"}
+
+
+@app.get("/health/db", tags=["System"])
+def database_health_check(db: Session = Depends(get_db)):
+    """Checks that the API can reach PostgreSQL."""
+    db.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
