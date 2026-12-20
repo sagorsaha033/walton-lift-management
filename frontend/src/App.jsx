@@ -1,15 +1,45 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import MainLayout from './layouts/MainLayout'
+import DashboardPage from './pages/DashboardPage'
+import PlaceholderPage from './pages/PlaceholderPage'
+
 function App() {
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center">
-      <div className="bg-white rounded-xl shadow-md p-8 text-center">
-        <h1 className="text-2xl font-bold text-blue-800">
-          Walton Lift Management System
-        </h1>
-        <p className="mt-2 text-slate-600">
-          Tailwind CSS is working.
-        </p>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route
+            path="/tenders"
+            element={<PlaceholderPage title="Tenders" description="Manage tenders, statuses and deadlines." />}
+          />
+          <Route
+            path="/awards"
+            element={<PlaceholderPage title="Awards & Work Orders" description="Record tender awards and work orders." />}
+          />
+          <Route
+            path="/projects"
+            element={<PlaceholderPage title="Projects" description="Manage projects and assignments." />}
+          />
+          <Route
+            path="/milestones"
+            element={<PlaceholderPage title="Milestones" description="Track project milestones and progress." />}
+          />
+          <Route
+            path="/employees"
+            element={<PlaceholderPage title="Employees" description="Manage employees and accounts." />}
+          />
+          <Route
+            path="/reports"
+            element={<PlaceholderPage title="Reports" description="Tender and project reports and analytics." />}
+          />
+          <Route
+            path="/audit-logs"
+            element={<PlaceholderPage title="Audit Logs" description="View system activity logs." />}
+          />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
