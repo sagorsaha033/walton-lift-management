@@ -1,6 +1,18 @@
-import { Menu, Search, Bell } from 'lucide-react'
+import { Menu, Search, Bell, LogOut } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
+
+function initials(name) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
+}
 
 function TopBar({ onMenuClick }) {
+  const { user, logout } = useAuth()
+
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
       <button
@@ -34,13 +46,21 @@ function TopBar({ onMenuClick }) {
 
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-blue text-sm font-semibold text-white">
-            SS
+            {user ? initials(user.full_name) : ''}
           </div>
           <div className="hidden leading-tight sm:block">
-            <p className="text-sm font-semibold">Sagor Saha</p>
-            <p className="text-xs text-slate-500">Admin</p>
+            <p className="text-sm font-semibold">{user?.full_name}</p>
+            <p className="text-xs text-slate-500">{user?.role}</p>
           </div>
         </div>
+
+        <button
+          onClick={logout}
+          className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          <LogOut size={17} />
+          <span className="hidden sm:inline">Logout</span>
+        </button>
       </div>
     </header>
   )
