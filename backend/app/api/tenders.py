@@ -12,10 +12,13 @@ from app.core.tender_constants import DEFAULT_STATUS
 from app.db.session import get_db
 from app.models import Tender, TenderStatusHistory, User
 from app.schemas.tender import (
+    StatusChange,
+    StatusHistoryItem,
     TenderCreate,
     TenderDetail,
     TenderListItem,
     TenderPage,
+    TenderUpdate,
 )
 from app.services.audit import log_action
 
@@ -196,3 +199,121 @@ def get_tender(
     if tender is None or not can_view(user, tender):
         raise HTTPException(status_code=404, detail="Tender not found.")
     return to_detail(tender)
+
+
+def _plain(value):
+    """Makes values safe to store in the audit log."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
+@router.patch("/{tender_pk}", response_model=TenderDetail)
+def update_tender(
+    tender_pk: int,
+    data: TenderUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(ADMIN, MANAGER)),
+):
+    tender = db.get(Tender, tender_pk)
+    if tender is None:
+        raise HTTPException(status_code=404, detail="Tender not found.")
+
+    changes = data.model_dump(exclude_unset=True)
+
+    # These cannot be cleared, only changed.
+    for field in ("reference_number", "organization", "title", "submission_deadline"):
+        if field in changes and changes[field] is None:
+            raise HTTPException(status_code=400, detail=f"{field} cannot be empty.")
+
+    if changes.get("assigned_employee_id") is not None:
+        assignee = db.get(User, changes["assigned_employee_id"])
+        if assignee is None or not assignee.is_active:
+            raise HTTPException(status_code=400, detail="Assigned employee not found or inactive.")
+
+    diff = {}
+    for field, new_value in changes.items():
+        old_value = getattr(tender, field)
+        if old_value != new_value:
+            diff[field] = {"from": _plain(old_value), "to": _plain(new_value)}
+            setattr(tender, field, new_value)
+
+    if diff:
+        action = "Assign tender" if set(diff) == {"assigned_employee_id"} else "Update tender"
+        log_action(
+            db,
+            user_id=user.id,
+            action=action,
+            module=MODULE,
+            record_ref=tender.tender_id,
+            details=diff,
+        )
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="A tender with this reference number already exists for that organization.",
+        )
+    db.refresh(tender)
+    return to_detail(tender)
+
+
+@router.post("/{tender_pk}/status", response_model=TenderDetail)
+def change_status(
+    tender_pk: int,
+    data: StatusChange,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles(ADMIN, MANAGER)),
+):
+    tender = db.get(Tender, tender_pk)
+    if tender is None:
+        raise HTTPException(status_code=404, detail="Tender not found.")
+    if tender.status == data.status:
+        raise HTTPException(status_code=400, detail="The tender already has this status.")
+
+    old_status = tender.status
+    tender.status = data.status
+    db.add(
+        TenderStatusHistory(
+            tender_id=tender.id,
+            from_status=old_status,
+            to_status=data.status,
+            changed_by_id=user.id,
+            remarks=data.remarks,
+        )
+    )
+    log_action(
+        db,
+        user_id=user.id,
+        action="Change tender status",
+        module=MODULE,
+        record_ref=tender.tender_id,
+        details={"status": {"from": old_status, "to": data.status}},
+    )
+    db.commit()
+    db.refresh(tender)
+    return to_detail(tender)
+
+
+@router.get("/{tender_pk}/history", response_model=list[StatusHistoryItem])
+def tender_history(
+    tender_pk: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    tender = db.get(Tender, tender_pk)
+    if tender is None or not can_view(user, tender):
+        raise HTTPException(status_code=404, detail="Tender not found.")
+    return [
+        StatusHistoryItem(
+            id=h.id,
+            from_status=h.from_status,
+            to_status=h.to_status,
+            changed_by_name=h.changed_by.full_name if h.changed_by else None,
+            remarks=h.remarks,
+            changed_at=h.changed_at,
+        )
+        for h in tender.history
+    ]

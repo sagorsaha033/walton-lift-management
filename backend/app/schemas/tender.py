@@ -6,8 +6,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.core.tender_constants import LIFT_TYPES, TENDER_CATEGORIES, TENDER_STATUSES
 
-Category = str  # type: ignore[valid-type]
-Status = str  # type: ignore[valid-type]
+Category = str  
+Status = str  
 LiftType = Literal[tuple(LIFT_TYPES)]  # type: ignore[valid-type]
 
 
@@ -89,3 +89,55 @@ class TenderDetail(TenderListItem):
     created_by_name: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class TenderUpdate(BaseModel):
+    """Every field is optional. Only the fields you send are changed."""
+
+    reference_number: str | None = Field(default=None, min_length=1, max_length=100)
+    organization: str | None = Field(default=None, min_length=1, max_length=200)
+    title: str | None = Field(default=None, min_length=1)
+    category: Category | None = None
+    publication_date: date | None = None
+    submission_deadline: datetime | None = None
+    opening_date: datetime | None = None
+    estimated_cost: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=2)
+    tender_security: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=2)
+    location: str | None = Field(default=None, max_length=200)
+    lift_type: str | None = None
+    lift_capacity_kg: int | None = Field(default=None, gt=0)
+    number_of_lifts: int | None = Field(default=None, gt=0)
+    number_of_stops: int | None = Field(default=None, gt=0)
+    speed_mps: Decimal | None = Field(default=None, gt=0, max_digits=5, decimal_places=2)
+    eligibility_requirements: str | None = None
+    remarks: str | None = None
+    assigned_employee_id: int | None = None
+
+    @field_validator("reference_number", "organization", "title", mode="before")
+    @classmethod
+    def strip_required(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("location", "eligibility_requirements", "remarks", mode="before")
+    @classmethod
+    def clean_optional(cls, v):
+        return _clean(v)
+
+
+class StatusChange(BaseModel):
+    status: Status
+    remarks: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("remarks", mode="before")
+    @classmethod
+    def clean_remarks(cls, v):
+        return _clean(v)
+
+
+class StatusHistoryItem(BaseModel):
+    id: int
+    from_status: str | None
+    to_status: str
+    changed_by_name: str | None
+    remarks: str | None
+    changed_at: datetime
