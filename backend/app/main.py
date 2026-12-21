@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.tenders import router as tenders_router
+
 from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
 from app.api.users import router as users_router
@@ -25,6 +27,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(audit_router)
+app.include_router(tenders_router)
 
 
 @app.get("/health", tags=["System"])
