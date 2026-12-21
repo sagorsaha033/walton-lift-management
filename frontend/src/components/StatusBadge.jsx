@@ -10,6 +10,7 @@ const statusTone = {
   Won: 'green',
   Completed: 'green',
   Submitted: 'blue',
+  'Under Evaluation': 'blue',
   Running: 'blue',
   'In Progress': 'blue',
   'Ready for Submission': 'blue',

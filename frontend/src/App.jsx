@@ -5,6 +5,8 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import ComponentsDemoPage from './pages/ComponentsDemoPage'
 import EmployeesPage from './pages/EmployeesPage'
 import AuditLogsPage from './pages/AuditLogsPage'
+import TendersPage from './pages/TendersPage'
+import TenderDetailPage from './pages/TenderDetailPage'
 import LoginPage from './pages/LoginPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
@@ -21,10 +23,8 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<MainLayout />}>
                 <Route path="/" element={<DashboardPage />} />
-                <Route
-                  path="/tenders"
-                  element={<PlaceholderPage title="Tenders" description="Manage tenders, statuses and deadlines." />}
-                />
+                <Route path="/tenders" element={<TendersPage />} />
+                <Route path="/tenders/:id" element={<TenderDetailPage />} />
                 <Route
                   path="/awards"
                   element={<PlaceholderPage title="Awards & Work Orders" description="Record tender awards and work orders." />}

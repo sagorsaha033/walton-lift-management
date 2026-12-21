@@ -78,6 +78,13 @@ def can_view(user: User, tender: Tender) -> bool:
     return tender.assigned_employee_id == user.id
 
 
+def _json_safe(value):
+    """Turns dates and decimals into text so they can be stored in the audit log."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    return str(value)
+
+
 @router.get("", response_model=TenderPage)
 def list_tenders(
     search: str | None = Query(default=None, description="Tender ID, reference or organization"),
@@ -149,11 +156,12 @@ def create_tender(
         if assignee is None or not assignee.is_active:
             raise HTTPException(status_code=400, detail="Assigned employee not found or inactive.")
 
-    tender = Tender(
-        **data.model_dump(),
-        status=DEFAULT_STATUS,
-        created_by_id=user.id,
-    )
+    values = data.model_dump()
+    typed_id = values.pop("tender_id")
+    if typed_id and db.scalar(select(Tender).where(Tender.tender_id == typed_id)):
+        raise HTTPException(status_code=409, detail="That Tender ID is already in use.")
+
+    tender = Tender(**values, status=DEFAULT_STATUS, created_by_id=user.id)
     db.add(tender)
     try:
         db.flush()  # gives the row its number
@@ -164,8 +172,21 @@ def create_tender(
             detail="A tender with this reference number already exists for that organization.",
         )
 
-    year = datetime.now(timezone.utc).year
-    tender.tender_id = f"TND-{year}-{tender.id:04d}"
+    if typed_id:
+        tender.tender_id = typed_id
+    else:
+        year = datetime.now(timezone.utc).year
+        base = f"TND-{year}-{tender.id:04d}"
+        # If a hand-typed ID already took this number, add a suffix.
+        suffix = 0
+        candidate = base
+        while db.scalar(
+            select(Tender.id).where(Tender.tender_id == candidate, Tender.id != tender.id)
+        ):
+            suffix += 1
+            candidate = f"{base}-{suffix}"
+        tender.tender_id = candidate
+
     db.add(
         TenderStatusHistory(
             tender_id=tender.id,
@@ -201,13 +222,6 @@ def get_tender(
     return to_detail(tender)
 
 
-def _plain(value):
-    """Makes values safe to store in the audit log."""
-    if value is None or isinstance(value, (str, int, float, bool)):
-        return value
-    return str(value)
-
-
 @router.patch("/{tender_pk}", response_model=TenderDetail)
 def update_tender(
     tender_pk: int,
@@ -221,10 +235,19 @@ def update_tender(
 
     changes = data.model_dump(exclude_unset=True)
 
-    # These cannot be cleared, only changed.
-    for field in ("reference_number", "organization", "title", "submission_deadline"):
-        if field in changes and changes[field] is None:
-            raise HTTPException(status_code=400, detail=f"{field} cannot be empty.")
+    if "tender_id" in changes:
+        if changes["tender_id"] is None:
+            raise HTTPException(status_code=400, detail="Tender ID cannot be empty.")
+        clash = db.scalar(
+            select(Tender).where(Tender.tender_id == changes["tender_id"], Tender.id != tender.id)
+        )
+        if clash:
+            raise HTTPException(status_code=409, detail="That Tender ID is already in use.")
+
+    # These fields cannot be emptied.
+    for required in ("reference_number", "organization", "title", "submission_deadline"):
+        if required in changes and changes[required] is None:
+            raise HTTPException(status_code=400, detail=f"{required} cannot be empty.")
 
     if changes.get("assigned_employee_id") is not None:
         assignee = db.get(User, changes["assigned_employee_id"])
@@ -232,31 +255,32 @@ def update_tender(
             raise HTTPException(status_code=400, detail="Assigned employee not found or inactive.")
 
     diff = {}
-    for field, new_value in changes.items():
-        old_value = getattr(tender, field)
+    for key, new_value in changes.items():
+        old_value = getattr(tender, key)
         if old_value != new_value:
-            diff[field] = {"from": _plain(old_value), "to": _plain(new_value)}
-            setattr(tender, field, new_value)
+            diff[key] = {"from": _json_safe(old_value), "to": _json_safe(new_value)}
+            setattr(tender, key, new_value)
 
     if diff:
-        action = "Assign tender" if set(diff) == {"assigned_employee_id"} else "Update tender"
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="A tender with this reference number already exists for that organization.",
+            )
         log_action(
             db,
             user_id=user.id,
-            action=action,
+            action="Assign tender" if set(diff) == {"assigned_employee_id"} else "Update tender",
             module=MODULE,
             record_ref=tender.tender_id,
             details=diff,
         )
-    try:
         db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="A tender with this reference number already exists for that organization.",
-        )
-    db.refresh(tender)
+        db.refresh(tender)
+
     return to_detail(tender)
 
 
@@ -271,7 +295,7 @@ def change_status(
     if tender is None:
         raise HTTPException(status_code=404, detail="Tender not found.")
     if tender.status == data.status:
-        raise HTTPException(status_code=400, detail="The tender already has this status.")
+        raise HTTPException(status_code=400, detail="The tender already has that status.")
 
     old_status = tender.status
     tender.status = data.status
@@ -287,7 +311,7 @@ def change_status(
     log_action(
         db,
         user_id=user.id,
-        action="Change tender status",
+        action="Tender status change",
         module=MODULE,
         record_ref=tender.tender_id,
         details={"status": {"from": old_status, "to": data.status}},

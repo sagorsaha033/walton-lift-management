@@ -3,11 +3,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.permissions import require_roles
-from app.core.roles import ADMIN
+from app.core.roles import ADMIN, MANAGER
 from app.core.security import hash_password
 from app.db.session import get_db
 from app.models import Role, User
-from app.schemas.user import PasswordReset, UserCreate, UserListItem, UserUpdate
+from app.schemas.user import (
+    PasswordReset,
+    UserCreate,
+    UserListItem,
+    UserOption,
+    UserUpdate,
+)
 from app.services.audit import log_action
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -51,6 +57,21 @@ def list_users(
 ):
     users = db.scalars(select(User).order_by(User.full_name)).all()
     return [to_item(u) for u in users]
+
+
+@router.get("/options", response_model=list[UserOption])
+def user_options(
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles(ADMIN, MANAGER)),
+):
+    """Active users, for 'assign to' dropdowns."""
+    users = db.scalars(
+        select(User).where(User.is_active.is_(True)).order_by(User.full_name)
+    ).all()
+    return [
+        UserOption(id=u.id, full_name=u.full_name, employee_id=u.employee_id)
+        for u in users
+    ]
 
 
 @router.post("", response_model=UserListItem, status_code=status.HTTP_201_CREATED)

@@ -29,6 +29,7 @@ def _clean(value):
 
 
 class TenderCreate(BaseModel):
+    tender_id: str | None = Field(default=None, max_length=30)
     reference_number: str = Field(min_length=1, max_length=100)
     organization: str = Field(min_length=1, max_length=200)
     title: str = Field(min_length=1)
@@ -53,7 +54,9 @@ class TenderCreate(BaseModel):
     def strip_required(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator("location", "eligibility_requirements", "remarks", mode="before")
+    @field_validator(
+        "tender_id", "location", "eligibility_requirements", "remarks", mode="before"
+    )
     @classmethod
     def clean_optional(cls, v):
         return _clean(v)
@@ -100,6 +103,7 @@ class TenderDetail(TenderListItem):
 class TenderUpdate(BaseModel):
     """Every field is optional. Only the fields you send are changed."""
 
+    tender_id: str | None = Field(default=None, min_length=1, max_length=30)
     reference_number: str | None = Field(default=None, min_length=1, max_length=100)
     organization: str | None = Field(default=None, min_length=1, max_length=200)
     title: str | None = Field(default=None, min_length=1)
@@ -119,7 +123,9 @@ class TenderUpdate(BaseModel):
     remarks: str | None = None
     assigned_employee_id: int | None = None
 
-    @field_validator("reference_number", "organization", "title", mode="before")
+    @field_validator(
+        "tender_id", "reference_number", "organization", "title", mode="before"
+    )
     @classmethod
     def strip_required(cls, v):
         return v.strip() if isinstance(v, str) else v

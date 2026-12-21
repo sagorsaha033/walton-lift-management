@@ -77,3 +77,9 @@ class UserUpdate(BaseModel):
 
 class PasswordReset(BaseModel):
     new_password: str = Field(min_length=12, max_length=128)
+
+
+class UserOption(BaseModel):
+    id: int
+    full_name: str
+    employee_id: str
