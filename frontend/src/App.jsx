@@ -4,6 +4,7 @@ import DashboardPage from './pages/DashboardPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import ComponentsDemoPage from './pages/ComponentsDemoPage'
 import EmployeesPage from './pages/EmployeesPage'
+import AuditLogsPage from './pages/AuditLogsPage'
 import LoginPage from './pages/LoginPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
@@ -38,10 +39,7 @@ function App() {
                 />
                 <Route element={<RoleRoute roles={['Admin']} />}>
                   <Route path="/employees" element={<EmployeesPage />} />
-                  <Route
-                    path="/audit-logs"
-                    element={<PlaceholderPage title="Audit Logs" description="View system activity logs." />}
-                  />
+                  <Route path="/audit-logs" element={<AuditLogsPage />} />
                 </Route>
                 <Route element={<RoleRoute roles={['Admin', 'Manager']} />}>
                   <Route
