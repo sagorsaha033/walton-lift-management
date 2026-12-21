@@ -1,14 +1,24 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 from app.core.tender_constants import LIFT_TYPES, TENDER_CATEGORIES, TENDER_STATUSES
 
-Category = str  
-Status = str  
-LiftType = Literal[tuple(LIFT_TYPES)]  # type: ignore[valid-type]
+
+def _one_of(allowed: list[str]):
+    def check(value: str) -> str:
+        if value not in allowed:
+            raise ValueError(f"Must be one of: {', '.join(allowed)}")
+        return value
+
+    return check
+
+
+Category = Annotated[str, AfterValidator(_one_of(TENDER_CATEGORIES))]
+Status = Annotated[str, AfterValidator(_one_of(TENDER_STATUSES))]
+LiftType = Annotated[str, AfterValidator(_one_of(LIFT_TYPES))]
 
 
 def _clean(value):
@@ -29,7 +39,7 @@ class TenderCreate(BaseModel):
     estimated_cost: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=2)
     tender_security: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=2)
     location: str | None = Field(default=None, max_length=200)
-    lift_type: str | None = None
+    lift_type: LiftType | None = None
     lift_capacity_kg: int | None = Field(default=None, gt=0)
     number_of_lifts: int | None = Field(default=None, gt=0)
     number_of_stops: int | None = Field(default=None, gt=0)
@@ -38,16 +48,12 @@ class TenderCreate(BaseModel):
     remarks: str | None = None
     assigned_employee_id: int | None = None
 
-    @field_validator(
-        "reference_number", "organization", "title", mode="before"
-    )
+    @field_validator("reference_number", "organization", "title", mode="before")
     @classmethod
     def strip_required(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator(
-        "location", "eligibility_requirements", "remarks", mode="before"
-    )
+    @field_validator("location", "eligibility_requirements", "remarks", mode="before")
     @classmethod
     def clean_optional(cls, v):
         return _clean(v)
@@ -104,7 +110,7 @@ class TenderUpdate(BaseModel):
     estimated_cost: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=2)
     tender_security: Decimal | None = Field(default=None, ge=0, max_digits=16, decimal_places=2)
     location: str | None = Field(default=None, max_length=200)
-    lift_type: str | None = None
+    lift_type: LiftType | None = None
     lift_capacity_kg: int | None = Field(default=None, gt=0)
     number_of_lifts: int | None = Field(default=None, gt=0)
     number_of_stops: int | None = Field(default=None, gt=0)
