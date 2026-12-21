@@ -10,11 +10,11 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.db.session import get_db
 from app.models import User
 from app.schemas.auth import LoginRequest, UserOut
+from app.services.audit import log_action
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-# A real hash of a throwaway string. Used so a wrong email takes as long as a wrong
-# password, which stops attackers from discovering which emails exist.
+# Used so a wrong email takes as long as a wrong password.
 _DUMMY_HASH = hash_password("not-a-real-password-just-for-timing")
 
 
@@ -40,12 +40,27 @@ def login(data: LoginRequest, response: Response, db: Session = Depends(get_db))
         password_ok = verify_password(data.password, user.password_hash)
 
     if user is None or not password_ok or not user.is_active:
+        log_action(
+            db,
+            user_id=user.id if user else None,
+            action="Login failed",
+            module="Authentication",
+            record_ref=email[:100],
+        )
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
         )
 
     user.last_login_at = datetime.now(timezone.utc)
+    log_action(
+        db,
+        user_id=user.id,
+        action="Login",
+        module="Authentication",
+        record_ref=user.email,
+    )
     db.commit()
 
     token = create_access_token(user.id)

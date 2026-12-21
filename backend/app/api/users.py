@@ -8,8 +8,11 @@ from app.core.security import hash_password
 from app.db.session import get_db
 from app.models import Role, User
 from app.schemas.user import PasswordReset, UserCreate, UserListItem, UserUpdate
+from app.services.audit import log_action
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+MODULE = "Users"
 
 
 def to_item(u: User) -> UserListItem:
@@ -54,7 +57,7 @@ def list_users(
 def create_user(
     data: UserCreate,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_roles(ADMIN)),
+    admin: User = Depends(require_roles(ADMIN)),
 ):
     if db.scalar(select(User).where(User.email == data.email)):
         raise HTTPException(status_code=409, detail="That email is already in use.")
@@ -74,6 +77,14 @@ def create_user(
         is_active=True,
     )
     db.add(user)
+    log_action(
+        db,
+        user_id=admin.id,
+        action="Create user",
+        module=MODULE,
+        record_ref=data.employee_id,
+        details={"email": data.email, "role": data.role},
+    )
     db.commit()
     db.refresh(user)
     return to_item(user)
@@ -96,6 +107,16 @@ def update_user(
         if "role" in changes and changes["role"] != ADMIN:
             raise HTTPException(status_code=400, detail="You cannot change your own role.")
 
+    before = {
+        "full_name": user.full_name,
+        "designation": user.designation,
+        "department": user.department,
+        "email": user.email,
+        "phone": user.phone,
+        "role": user.role.name,
+        "is_active": user.is_active,
+    }
+
     if "email" in changes and changes["email"] is not None:
         other = db.scalar(
             select(User).where(User.email == changes["email"], User.id != user.id)
@@ -117,6 +138,27 @@ def update_user(
     if changes.get("is_active") is not None:
         user.is_active = changes["is_active"]
 
+    # Record only the fields that really changed.
+    required_fields = {"full_name", "email", "role", "is_active"}
+    diff = {
+        key: {"from": before[key], "to": value}
+        for key, value in changes.items()
+        if before.get(key) != value and not (key in required_fields and value is None)
+    }
+    if diff:
+        if set(diff) == {"is_active"}:
+            action = "Activate user" if diff["is_active"]["to"] else "Deactivate user"
+        else:
+            action = "Update user"
+        log_action(
+            db,
+            user_id=admin.id,
+            action=action,
+            module=MODULE,
+            record_ref=user.employee_id,
+            details=diff,
+        )
+
     db.commit()
     db.refresh(user)
     return to_item(user)
@@ -127,9 +169,16 @@ def reset_password(
     user_id: int,
     data: PasswordReset,
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_roles(ADMIN)),
+    admin: User = Depends(require_roles(ADMIN)),
 ):
     user = get_user_or_404(db, user_id)
     user.password_hash = hash_password(data.new_password)
+    log_action(
+        db,
+        user_id=admin.id,
+        action="Reset password",
+        module=MODULE,
+        record_ref=user.employee_id,
+    )
     db.commit()
     return {"detail": "Password updated."}
