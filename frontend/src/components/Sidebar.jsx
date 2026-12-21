@@ -1,8 +1,14 @@
 import { NavLink } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { navItems } from './navItems'
+import { useAuth } from '../hooks/useAuth'
 
 function Sidebar({ open, onClose }) {
+  const { user } = useAuth()
+  const visibleItems = navItems.filter(
+    (item) => !item.roles || (user && item.roles.includes(user.role)),
+  )
+
   return (
     <>
       {/* Dark overlay on mobile when the menu is open */}
@@ -33,7 +39,7 @@ function Sidebar({ open, onClose }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {navItems.map(({ to, label, icon: Icon }) => (
+          {visibleItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

@@ -15,7 +15,7 @@ export const navItems = [
   { to: '/awards', label: 'Awards & Work Orders', icon: Award },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/milestones', label: 'Milestones', icon: ListChecks },
-  { to: '/employees', label: 'Employees', icon: Users },
-  { to: '/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText },
+  { to: '/employees', label: 'Employees', icon: Users, roles: ['Admin'] },
+  { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['Admin', 'Manager'] },
+  { to: '/audit-logs', label: 'Audit Logs', icon: ScrollText, roles: ['Admin'] },
 ]
