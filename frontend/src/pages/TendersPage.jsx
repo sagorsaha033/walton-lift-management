@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Plus, Search, ChevronUp, ChevronDown, X } from 'lucide-react'
 import api from '../services/api'
 import Button from '../components/Button'
+import ExportButtons from '../components/ExportButtons'
 import Modal from '../components/Modal'
 import Pagination from '../components/Pagination'
 import StatusBadge from '../components/StatusBadge'
@@ -30,6 +31,19 @@ const EMPTY_QUERY = {
 
 const selectClass =
   'rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[15px] focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-blue-200'
+
+// The filters and sorting, shared by the list and the export.
+function buildFilterParams(query) {
+  const params = { sort_by: query.sort_by, sort_dir: query.sort_dir }
+  if (query.search) params.search = query.search
+  if (query.status) params.status = query.status
+  if (query.category) params.category = query.category
+  if (query.published_from) params.published_from = `${query.published_from}T00:00:00`
+  if (query.published_to) params.published_to = `${query.published_to}T23:59:59`
+  if (query.deadline_from) params.deadline_from = `${query.deadline_from}T00:00:00`
+  if (query.deadline_to) params.deadline_to = `${query.deadline_to}T23:59:59`
+  return params
+}
 
 function SortHeader({ field, sortBy, sortDir, onSort, children }) {
   const active = sortBy === field
@@ -59,19 +73,7 @@ function TendersPage() {
 
   useEffect(() => {
     let cancelled = false
-    const params = {
-      page: query.page,
-      page_size: PAGE_SIZE,
-      sort_by: query.sort_by,
-      sort_dir: query.sort_dir,
-    }
-    if (query.search) params.search = query.search
-    if (query.status) params.status = query.status
-    if (query.category) params.category = query.category
-    if (query.published_from) params.published_from = `${query.published_from}T00:00:00`
-    if (query.published_to) params.published_to = `${query.published_to}T23:59:59`
-    if (query.deadline_from) params.deadline_from = `${query.deadline_from}T00:00:00`
-    if (query.deadline_to) params.deadline_to = `${query.deadline_to}T23:59:59`
+    const params = { page: query.page, page_size: PAGE_SIZE, ...buildFilterParams(query) }
 
     api
       .get('/tenders', { params })
@@ -156,12 +158,15 @@ function TendersPage() {
               : 'Manage tenders, statuses and deadlines.'}
           </p>
         </div>
-        {canEdit && (
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus size={18} />
-            Add tender
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-3">
+          <ExportButtons params={buildFilterParams(query)} />
+          {canEdit && (
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus size={18} />
+              Add tender
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
