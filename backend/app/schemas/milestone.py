@@ -124,3 +124,16 @@ class TemplateUpdate(BaseModel):
     @classmethod
     def strip_name(cls, v):
         return v.strip() if isinstance(v, str) else v
+
+
+class MilestoneOverviewItem(MilestoneOut):
+    project_code: str | None
+    project_name: str
+    client_organization: str
+
+
+class MilestoneOverview(BaseModel):
+    overdue_count: int
+    upcoming_count: int
+    delayed_count: int
+    items: list[MilestoneOverviewItem]

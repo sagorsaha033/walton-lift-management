@@ -7,6 +7,7 @@ from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
 from app.api.awards import router as awards_router
 from app.api.milestone_templates import router as milestone_templates_router
+from app.api.milestone_overview import router as milestone_overview_router
 from app.api.milestones import router as milestones_router
 from app.api.projects import router as projects_router
 from app.api.tender_export import router as tender_export_router
@@ -37,6 +38,7 @@ app.include_router(tender_export_router)
 app.include_router(tenders_router)
 app.include_router(awards_router)
 app.include_router(projects_router)
+app.include_router(milestone_overview_router)
 app.include_router(milestones_router)
 app.include_router(milestone_templates_router)
 
