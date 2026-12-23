@@ -1,0 +1,1 @@
+export const MILESTONE_STATUSES = ['Not Started', 'In Progress', 'Completed', 'Delayed', 'On Hold']

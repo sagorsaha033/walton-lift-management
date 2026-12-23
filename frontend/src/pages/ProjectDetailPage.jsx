@@ -8,6 +8,7 @@ import Panel from '../components/Panel'
 import StatusBadge from '../components/StatusBadge'
 import ProjectForm from '../components/ProjectForm'
 import ProjectStatusForm from '../components/ProjectStatusForm'
+import MilestonesSection from '../components/MilestonesSection'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { errorMessage } from '../utils/errorMessage'
@@ -117,6 +118,8 @@ function ProjectDetailPage() {
           </div>
         )}
       </div>
+
+      <MilestonesSection projectPk={project.id} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
