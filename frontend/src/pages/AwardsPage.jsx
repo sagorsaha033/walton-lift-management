@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Plus, Pencil } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus, Pencil, FolderPlus } from 'lucide-react'
 import api from '../services/api'
 import Button from '../components/Button'
 import DataTable from '../components/DataTable'
@@ -14,6 +14,7 @@ import { formatDate, formatMoney } from '../utils/format'
 function AwardsPage() {
   const { user } = useAuth()
   const toast = useToast()
+  const navigate = useNavigate()
   const canEdit = user.role === 'Admin' || user.role === 'Manager'
 
   const [awards, setAwards] = useState([])
@@ -67,6 +68,19 @@ function AwardsPage() {
     }
   }
 
+  async function createProjectFromAward(award) {
+    setSubmitting(true)
+    try {
+      const res = await api.post(`/projects/from-award/${award.id}`, {})
+      toast.success('Project created from the award.')
+      navigate(`/projects/${res.data.id}`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   const eligibleTenders = wonTenders.filter(
     (t) => !awards.some((a) => a.tender_pk === t.id),
   )
@@ -110,14 +124,25 @@ function AwardsPage() {
       key: 'actions',
       header: 'Actions',
       render: (a) => (
-        <button
-          onClick={() => setModal({ type: 'edit', award: a })}
-          className="rounded p-2 text-slate-600 hover:bg-slate-100"
-          aria-label="Edit award"
-          title="Edit"
-        >
-          <Pencil size={17} />
-        </button>
+        <div className="flex gap-1">
+          <button
+            onClick={() => setModal({ type: 'edit', award: a })}
+            className="rounded p-2 text-slate-600 hover:bg-slate-100"
+            aria-label="Edit award"
+            title="Edit"
+          >
+            <Pencil size={17} />
+          </button>
+          <button
+            onClick={() => createProjectFromAward(a)}
+            disabled={submitting}
+            className="rounded p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+            aria-label="Create project from award"
+            title="Create project from this award"
+          >
+            <FolderPlus size={17} />
+          </button>
+        </div>
       ),
     })
   }

@@ -8,6 +8,8 @@ import AuditLogsPage from './pages/AuditLogsPage'
 import TendersPage from './pages/TendersPage'
 import TenderDetailPage from './pages/TenderDetailPage'
 import AwardsPage from './pages/AwardsPage'
+import ProjectsPage from './pages/ProjectsPage'
+import ProjectDetailPage from './pages/ProjectDetailPage'
 import LoginPage from './pages/LoginPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
@@ -27,10 +29,8 @@ function App() {
                 <Route path="/tenders" element={<TendersPage />} />
                 <Route path="/tenders/:id" element={<TenderDetailPage />} />
                 <Route path="/awards" element={<AwardsPage />} />
-                <Route
-                  path="/projects"
-                  element={<PlaceholderPage title="Projects" description="Manage projects and assignments." />}
-                />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 <Route
                   path="/milestones"
                   element={<PlaceholderPage title="Milestones" description="Track project milestones and progress." />}
