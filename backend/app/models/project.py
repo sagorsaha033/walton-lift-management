@@ -72,3 +72,10 @@ class Project(Base):
         order_by="ProjectStatusHistory.changed_at.desc()",
         cascade="all, delete-orphan",
     )
+
+    milestones = relationship(
+        "ProjectMilestone",
+        back_populates="project",
+        order_by="ProjectMilestone.position",
+        cascade="all, delete-orphan",
+    )
