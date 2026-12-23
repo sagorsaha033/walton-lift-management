@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import MainLayout from './layouts/MainLayout'
 import DashboardPage from './pages/DashboardPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 import ComponentsDemoPage from './pages/ComponentsDemoPage'
 import EmployeesPage from './pages/EmployeesPage'
 import AuditLogsPage from './pages/AuditLogsPage'
@@ -11,6 +10,7 @@ import AwardsPage from './pages/AwardsPage'
 import ProjectsPage from './pages/ProjectsPage'
 import ProjectDetailPage from './pages/ProjectDetailPage'
 import MilestonesPage from './pages/MilestonesPage'
+import ReportsPage from './pages/ReportsPage'
 import LoginPage from './pages/LoginPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
@@ -38,10 +38,7 @@ function App() {
                   <Route path="/audit-logs" element={<AuditLogsPage />} />
                 </Route>
                 <Route element={<RoleRoute roles={['Admin', 'Manager']} />}>
-                  <Route
-                    path="/reports"
-                    element={<PlaceholderPage title="Reports" description="Tender and project reports and analytics." />}
-                  />
+                  <Route path="/reports" element={<ReportsPage />} />
                 </Route>
                 <Route path="/components-demo" element={<ComponentsDemoPage />} />
               </Route>
