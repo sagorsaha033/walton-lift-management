@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { TextField } from './FormFields'
+import PasswordField from './PasswordField'
 import Button from './Button'
 
 function ResetPasswordForm({ onSubmit, onCancel, submitting }) {
@@ -18,9 +18,8 @@ function ResetPasswordForm({ onSubmit, onCancel, submitting }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <TextField
+      <PasswordField
         label="New password (min 12 characters)"
-        type="password"
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}

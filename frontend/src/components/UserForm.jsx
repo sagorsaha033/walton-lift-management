@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { TextField, SelectField } from './FormFields'
+import PasswordField from './PasswordField'
 import Button from './Button'
 
 const ROLES = ['Admin', 'Manager', 'Employee']
@@ -70,10 +71,9 @@ function UserForm({ initial, onSubmit, onCancel, submitting }) {
       <TextField label="Phone" name="phone" value={form.phone} onChange={handleChange} />
       <SelectField label="Role" name="role" required options={ROLES} value={form.role} onChange={handleChange} />
       {!isEdit && (
-        <TextField
+        <PasswordField
           label="Initial password (min 12 characters)"
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           value={form.password}
