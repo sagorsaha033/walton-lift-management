@@ -30,19 +30,13 @@ MAX_ROWS = 5000
 CLOSED_PROJECT = ("Completed", "Cancelled")
 
 
-def _check_dates(date_from: date | None, date_to: date | None) -> None:
+def check_dates(date_from: date | None, date_to: date | None) -> None:
     if date_from and date_to and date_to < date_from:
         raise HTTPException(status_code=400, detail="The 'to' date cannot be before the 'from' date.")
 
 
-@router.get("/tenders", response_model=TenderReport)
-def tender_report(
-    date_from: date | None = None,
-    date_to: date | None = None,
-    db: Session = Depends(get_db),
-    _user: User = Depends(require_roles(ADMIN, MANAGER)),
-):
-    _check_dates(date_from, date_to)
+def build_tender_report(db: Session, date_from: date | None, date_to: date | None) -> TenderReport:
+    check_dates(date_from, date_to)
     start, end = date_range(date_from, date_to)
 
     query = select(Tender)
@@ -94,14 +88,8 @@ def tender_report(
     )
 
 
-@router.get("/projects", response_model=ProjectReport)
-def project_report(
-    date_from: date | None = None,
-    date_to: date | None = None,
-    db: Session = Depends(get_db),
-    _user: User = Depends(require_roles(ADMIN, MANAGER)),
-):
-    _check_dates(date_from, date_to)
+def build_project_report(db: Session, date_from: date | None, date_to: date | None) -> ProjectReport:
+    check_dates(date_from, date_to)
     start, end = date_range(date_from, date_to)
     today = datetime.now(DHAKA).date()
 
@@ -196,3 +184,23 @@ def project_report(
         overdue_milestones=overdue_rows,
         row_limit_reached=limit_reached,
     )
+
+
+@router.get("/tenders", response_model=TenderReport)
+def tender_report(
+    date_from: date | None = None,
+    date_to: date | None = None,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles(ADMIN, MANAGER)),
+):
+    return build_tender_report(db, date_from, date_to)
+
+
+@router.get("/projects", response_model=ProjectReport)
+def project_report(
+    date_from: date | None = None,
+    date_to: date | None = None,
+    db: Session = Depends(get_db),
+    _user: User = Depends(require_roles(ADMIN, MANAGER)),
+):
+    return build_project_report(db, date_from, date_to)

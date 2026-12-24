@@ -5,6 +5,7 @@ import Button from '../components/Button'
 import DataTable from '../components/DataTable'
 import Panel from '../components/Panel'
 import ProgressBar from '../components/ProgressBar'
+import ReportExportButtons from '../components/ReportExportButtons'
 import ReportGroupTable from '../components/ReportGroupTable'
 import StatCard from '../components/StatCard'
 import StatusBadge from '../components/StatusBadge'
@@ -288,6 +289,10 @@ function ReportsPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [formError, setFormError] = useState('')
 
+  const appliedParams = {}
+  if (applied.from) appliedParams.date_from = applied.from
+  if (applied.to) appliedParams.date_to = applied.to
+
   useEffect(() => {
     let cancelled = false
     const params = {}
@@ -349,11 +354,19 @@ function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Tender and project reports for management. Figures come straight from the database.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Tender and project reports for management. Figures come straight from the database.
+          </p>
+        </div>
+        <ReportExportButtons
+          endpoint={`/reports/${tab}/export`}
+          params={appliedParams}
+          fileName={tab === 'tenders' ? 'tender-report' : 'project-report'}
+          disabled={loading || Boolean(error)}
+        />
       </div>
 
       <div className="flex gap-2 border-b border-slate-200">
